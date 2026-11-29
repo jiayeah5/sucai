@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素材整理器</title>
+<meta name="description" content="自動把影片、圖片、音樂、字幕等素材分類整理到資料夾">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1a1f2e;
+  --muted: #5b6478;
+  --line: #dde2ec;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-soft: #e8efff;
+  --ok: #15803d;
+  --ok-soft: #e7f6ec;
+  --warn: #b45309;
+  --warn-soft: #fff4e0;
+  --danger: #b91c1c;
+  --danger-soft: #fdecec;
+  --radius: 14px;
+  --shadow: 0 1px 3px rgba(20,30,60,.08), 0 4px 14px rgba(20,30,60,.05);
+}
+* { box-sizing: border-box; }
+html { font-size: 19px; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Heiti TC", system-ui, sans-serif;
+  line-height: 1.55;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #93b4ff; outline-offset: 2px; }
+
+header {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--card); border-bottom: 1px solid var(--line);
+  padding: 12px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+header h1 { margin: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+header h1 img { width: 38px; height: 38px; }
+header .spacer { flex: 1; }
+
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 120px; }
+section.card {
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 24px 26px; margin-bottom: 22px;
+}
+h2 { font-size: 1.35rem; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+h2 .step {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--primary); color: #fff; font-size: 1.05rem; flex: none;
+}
+.hint { color: var(--muted); margin: 4px 0 16px; }
+
+.btn {
+  border: 2px solid transparent; border-radius: 12px; padding: 12px 22px; font-size: 1.05rem;
+  font-weight: 700; background: var(--primary); color: #fff; display: inline-flex; align-items: center; gap: 8px;
+  transition: background .15s, transform .05s;
+}
+.btn:hover { background: var(--primary-dark); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { background: #a9b4c8; cursor: not-allowed; }
+.btn.secondary { background: #fff; color: var(--primary); border-color: var(--primary); }
+.btn.secondary:hover { background: var(--primary-soft); }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn.ghost:hover { background: #f0f2f7; }
+.btn.warn { background: var(--warn); }
+.btn.warn:hover { background: #92400e; }
+.btn.big { font-size: 1.3rem; padding: 16px 34px; border-radius: 14px; }
+.btn.small { font-size: .9rem; padding: 7px 14px; border-radius: 10px; }
+
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.folder-btn {
+  border: 2px solid var(--line); background: #fff; border-radius: var(--radius); padding: 20px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 1.2rem; font-weight: 700;
+  transition: border-color .15s, background .15s;
+}
+.folder-btn .ico { font-size: 2.4rem; line-height: 1; }
+.folder-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+.folder-btn.other { border-style: dashed; color: var(--muted); }
+.current-folder {
+  margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--primary-soft);
+  display: none; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 1.05rem;
+}
+.current-folder.show { display: flex; }
+.current-folder b { font-size: 1.15rem; }
+
+.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.cat {
+  border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: #fff; text-align: left;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.cat:hover { border-color: #9db8f5; }
+.cat.active { border-color: var(--primary); background: var(--primary-soft); }
+.cat.empty { opacity: .45; }
+.cat .top { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 700; }
+.cat .top .count { margin-left: auto; font-size: 1.6rem; color: var(--primary); }
+.cat .dest { font-size: .85rem; color: var(--muted); word-break: break-all; }
+
+.options { display: flex; flex-direction: column; gap: 14px; }
+.check { display: flex; align-items: center; gap: 12px; font-size: 1.1rem; font-weight: 700; cursor: pointer; width: fit-content; }
+.check input { width: 26px; height: 26px; accent-color: var(--primary); cursor: pointer; }
+.rename-box { padding: 14px 18px; border-radius: 12px; background: #f6f8fc; border: 1px solid var(--line); }
+.rename-box.off { opacity: .5; }
+.rename-box label.field { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rename-box input[type=text] {
+  font-size: 1.1rem; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; min-width: 280px; flex: 1; max-width: 460px;
+}
+.rename-box input[type=text]:focus { border-color: var(--primary); outline: none; }
+.example { margin-top: 10px; color: var(--muted); }
+.example code { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; color: var(--text); font-family: inherit; font-weight: 700; word-break: break-all; }
+
+.notice { border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+.notice.warn { background: var(--warn-soft); border: 1px solid #f5cf8e; }
+.notice.danger { background: var(--danger-soft); border: 1px solid #f2b8b8; }
+.notice.ok { background: var(--ok-soft); border: 1px solid #a8dbb8; }
+.notice h3 { margin: 0 0 6px; font-size: 1.1rem; }
+.dup-group { margin: 8px 0; padding: 8px 12px; background: #fff; border-radius: 10px; font-size: .95rem; }
+.dup-group div { word-break: break-all; }
+
+.list-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.list-tools .filter-label { font-weight: 700; margin-right: auto; }
+.table-wrap { border: 1px solid var(--line); border-radius: 12px; overflow: auto; max-height: 62vh; }
+table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+thead th {
+  position: sticky; top: 0; background: #eef1f7; text-align: left; padding: 10px 12px; font-size: .9rem; color: var(--muted);
+  border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1;
+}
+tbody td { padding: 9px 12px; border-bottom: 1px solid #edf0f5; vertical-align: middle; }
+tbody tr:hover { background: #f8faff; }
+tbody tr.unchecked td:not(:first-child) { opacity: .4; }
+td.cb { width: 46px; text-align: center; }
+td.cb input { width: 22px; height: 22px; accent-color: var(--primary); cursor: pointer; }
+td.name { word-break: break-all; min-width: 200px; }
+td.size, td.date { white-space: nowrap; color: var(--muted); font-size: .9rem; }
+td select { font-size: .95rem; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--line); background: #fff; }
+td.newname { word-break: break-all; font-size: .9rem; color: var(--muted); min-width: 220px; }
+td.newname b { color: var(--text); font-weight: 600; }
+.badge { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
+.badge.dup { background: var(--warn-soft); color: var(--warn); border: 1px solid #f5cf8e; }
+.badge.moved { background: var(--primary-soft); color: var(--primary); }
+
+.action-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+  padding: 14px 24px; display: none; align-items: center; justify-content: center; gap: 18px; z-index: 6;
+  box-shadow: 0 -4px 16px rgba(20,30,60,.08); flex-wrap: wrap;
+}
+.action-bar.show { display: flex; }
+.action-bar .summary { font-size: 1.1rem; }
+.action-bar .summary b { color: var(--primary); font-size: 1.3rem; }
+
+.progress { height: 18px; background: #e6eaf2; border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+.progress > div { height: 100%; width: 0; background: var(--primary); transition: width .2s; }
+.status-line { color: var(--muted); word-break: break-all; }
+
+.empty-state { text-align: center; padding: 30px 10px; color: var(--muted); font-size: 1.1rem; }
+.hidden { display: none !important; }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(15,20,35,.45); display: grid; place-items: center; z-index: 20; padding: 16px; }
+.modal { background: #fff; border-radius: 18px; max-width: 560px; width: 100%; padding: 26px 28px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.modal h3 { margin: 0 0 10px; font-size: 1.35rem; }
+.modal .body { font-size: 1.05rem; margin-bottom: 22px; word-break: break-word; }
+.modal .btns { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+
+.unsupported { max-width: 720px; margin: 60px auto; }
+
+@media (max-width: 700px) {
+  html { font-size: 17px; }
+  header { padding: 10px 16px; }
+  main { padding: 16px 16px 140px; }
+  section.card { padding: 18px 16px; }
+  .rename-box input[type=text] { min-width: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><img src="icon-192.png" alt="">素材整理器</h1>
+  <div class="spacer"></div>
+  <button class="btn secondary small hidden" id="installBtn">📥 安裝到電腦</button>
+  <button class="btn ghost small hidden" id="undoBtn">↩ 復原上次整理</button>
+</header>
+
+<main id="app">
+
+  <div class="unsupported hidden" id="unsupported">
+    <section class="card">
+      <h2>⚠️ 這個瀏覽器不能使用素材整理器</h2>
+      <p>素材整理器需要讀取和移動您電腦裡的檔案，目前只有<b>電腦版的 Google Chrome 或 Microsoft Edge</b> 可以做到。</p>
+      <p>請改用 Chrome 或 Edge 打開這個網址。手機、平板、Safari、Firefox 都沒辦法使用。</p>
+    </section>
+  </div>
+
+  <!-- 步驟 1：選資料夾 -->
+  <section class="card" id="stepPick">
+    <h2><span class="step">1</span>選擇要整理的資料夾</h2>
+    <p class="hint">按下按鈕後會跳出選擇視窗，確認是您要的資料夾，再按「選取資料夾」。第一次使用時瀏覽器會問能不能修改檔案，請按「允許」或「編輯檔案」。</p>
+    <div class="folder-grid">
+      <button class="folder-btn" data-start="videos"><span class="ico">🎬</span>影片</button>
+      <button class="folder-btn" data-start="downloads"><span class="ico">⬇️</span>下載</button>
+      <button class="folder-btn" data-start="desktop"><span class="ico">🖥️</span>桌面</button>
+      <button class="folder-btn" data-start="pictures"><span class="ico">🖼️</span>圖片</button>
+      <button class="folder-btn other" data-start=""><span class="ico">📁</span>其他資料夾…</button>
+    </div>
+    <div class="current-folder" id="currentFolder">
+      <span>目前資料夾：</span><b id="currentFolderName"></b>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn ghost small" id="rescanBtn">🔄 重新掃描</button>
+    </div>
+  </section>
+
+  <!-- 掃描中 -->
+  <section class="card hidden" id="stepScanning">
+    <h2>🔍 正在掃描檔案…</h2>
+    <div class="progress"><div id="scanBar"></div></div>
+    <div class="status-line" id="scanStatus">請稍候</div>
+  </section>
+
+  <!-- 步驟 2：預覽 -->
+  <div id="stepPreview" class="hidden">
+    <section class="card">
+      <h2><span class="step">2</span>確認分類結果</h2>
+      <p class="hint">點分類卡片可以只看那一類。分錯的檔案可以在下方清單直接改分類；不想動的檔案把勾勾拿掉就好。</p>
+      <div class="cats" id="cats"></div>
+      <p class="hint" id="skippedNote" style="margin:14px 0 0"></p>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">3</span>整理選項</h2>
+      <div class="options">
+        <label class="check"><input type="checkbox" id="renameOn"> 自動改檔名</label>
+        <div class="rename-box off" id="renameBox">
+          <label class="field">專案名稱：
+            <input type="text" id="projectName" placeholder="例如：花蓮旅遊" maxlength="40">
+          </label>
+          <div class="example">新檔名會長這樣：<code id="renameExample"></code></div>
+          <div class="example">日期用的是每個檔案本身的日期；編號依日期先後排列。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="dupCard">
+      <div id="dupArea"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">4</span>檔案清單</h2>
+      <div class="list-tools">
+        <span class="filter-label" id="filterLabel">全部檔案</span>
+        <button class="btn ghost small" id="showAllBtn">顯示全部</button>
+        <button class="btn ghost small" id="checkAllBtn">☑ 全選</button>
+        <button class="btn ghost small" id="uncheckAllBtn">☐ 全部取消</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>原檔名</th><th>大小</th><th>日期</th><th>分類</th><th>整理後位置</th></tr></thead>
+          <tbody id="fileRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 執行中 / 完成 -->
+  <section class="card hidden" id="stepRun">
+    <h2 id="runTitle">🚚 正在整理…</h2>
+    <div class="progress"><div id="runBar"></div></div>
+    <div class="status-line" id="runStatus"></div>
+    <div id="runResult"></div>
+  </section>
+
+</main>
+
+<div class="action-bar" id="actionBar">
+  <div class="summary">已勾選 <b id="selCount">0</b> 個檔案，將移到「<span id="destName"></span>」</div>
+  <button class="btn big" id="goBtn">✅ 開始整理</button>
+</div>
+
+<script>
+'use strict';
+
+/* ========== 分類設定 ========== */
+const CATS = [
+  { key: 'screen', name: '錄屏',     icon: '🖥️' },
+  { key: 'phone',  name: '手機拍攝', icon: '📱' },
+  { key: 'drone',  name: '空拍',     icon: '🚁' },
+  { key: 'image',  name: '圖片',     icon: '🖼️' },
+  { key: 'audio',  name: '音效音樂', icon: '🎵' },
+  { key: 'sub',    name: '字幕',     icon: '💬' },
+  { key: 'other',  name: '其他',     icon: '📦' },
+];
+const CAT = Object.fromEntries(CATS.map((c, i) => [c.key, { ...c, folder: String(i + 1).padStart(2, '0') + '_' + c.name }]));
+const OUT_DIR = '已整理';
+
+const EXT = {
+  video: 'mp4 mov m4v mkv avi wmv flv webm mts m2ts 3gp 3g2 mpg mpeg ts insv lrv mxf vob f4v'.split(' '),
+  image: 'jpg jpeg png gif webp heic heif bmp tif tiff svg avif raw cr2 cr3 nef arw dng orf rw2 raf psd ico'.split(' '),
+  audio: 'mp3 wav aac m4a flac ogg oga opus wma aif aiff alac amr mid midi caf'.split(' '),
+  sub:   'srt ass ssa vtt sub sbv lrc ttml dfxp smi'.split(' '),
+};
+// 不處理的檔案（系統檔、下載到一半的檔案）
+const SKIP_NAMES = new Set(['desktop.ini', 'thumbs.db', '.ds_store', 'icon\r']);
+const PARTIAL_EXT = new Set(['crdownload', 'part', 'partial', 'download', 'tmp', 'opdownload']);
+// 預設不勾選的檔案（捷徑）
+const SHORTCUT_EXT = new Set(['lnk', 'url', 'webloc', 'desktop', 'alias']);
+
+const RE_DRONE  = /^dji[_-]?\d|^dji_|空拍|航拍|drone|aerial|mavic|avata|phantom|^hover|^potensic/i;
+const RE_SCREEN = /螢幕錄影|螢幕錄製|屏幕錄製|屏幕录制|屏幕錄影|螢幕錄像|录屏|錄屏|錄螢幕|screen[ _-]?record|screenrecord|screencast|screen[ _-]?capture|screencapture|rpreplay|bandicam|obs[ _-]|^\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}|loom|snagit|camtasia/i;
+const RE_PHONE  = /^(img|vid|pxl|mvimg|video|mov|wp)[_-]?e?\d|^\d{8}_\d{6}|^vid\d{8}|^v\d{8}|^line_|^lv_|^trim\.|^inshot|^capcut|^微信|^mmexport|手機|iphone|android/i;
+
+function classify(name) {
+  const dot = name.lastIndexOf('.');
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  if (EXT.video.includes(ext)) {
+    if (RE_DRONE.test(stem)) return 'drone';
+    if (RE_SCREEN.test(stem)) return 'screen';
+    if (RE_PHONE.test(stem)) return 'phone';
+    return 'other';
+  }
+  if (EXT.image.includes(ext)) return RE_DRONE.test(stem) ? 'drone' : 'image';
+  if (EXT.audio.includes(ext)) return 'audio';
+  if (EXT.sub.includes(ext)) {
+    // 大疆空拍機錄影會附一個同名 .SRT（飛行資料），跟著空拍影片放
+    if (/^dji[_-]?\d|^dji_/i.test(stem)) return 'drone';
+    return 'sub';
+  }
+  return 'other';
+}
+
+/* ========== 小工具 ========== */
+const $ = id => document.getElementById(id);
+const pad = (n, w = 2) => String(n).padStart(w, '0');
+function ymd(ts) { const d = new Date(ts); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+function showDate(ts) { const d = new Date(ts); return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`; }
+function nowStamp() { const d = new Date(); return ymd(d) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); }
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  const u = ['KB', 'MB', 'GB', 'TB']; let i = -1;
+  do { b /= 1024; i++; } while (b >= 1024 && i < u.length - 1);
+  return (b >= 100 ? b.toFixed(0) : b.toFixed(1)) + ' ' + u[i];
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function splitName(name) { const dot = name.lastIndexOf('.'); return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']; }
+function cleanProject(s) { return s.replace(/[\\/:*?"<>|\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, ''); }
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+/* 對話框（大字版，取代瀏覽器內建的小視窗） */
+function ask(title, html, okText = '確定', cancelText = '取消', okClass = '') {
+  return new Promise(resolve => {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3>${title}</h3><div class="body">${html}</div>
+      <div class="btns">${cancelText ? `<button class="btn ghost" data-v="0">${cancelText}</button>` : ''}
+      <button class="btn ${okClass}" data-v="1">${okText}</button></div></div>`;
+    bg.addEventListener('click', e => {
+      const v = e.target.closest('button')?.dataset.v;
+      if (v === undefined) return;
+      bg.remove(); resolve(v === '1');
+    });
+    document.body.appendChild(bg);
+    bg.querySelector('[data-v="1"]').focus();
+  });
+}
+
+/* IndexedDB：存「上次整理」的紀錄，關掉程式後也能復原 */
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('sucai-organizer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function kv(mode, key, val) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const st = db.transaction('kv', mode === 'get' ? 'readonly' : 'readwrite').objectStore('kv');
+    const r = mode === 'get' ? st.get(key) : mode === 'set' ? st.put(val, key) : st.delete(key);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+
+/* ========== 檔案操作 ========== */
+async function exists(dir, name, kind = 'file') {
+  try { kind === 'file' ? await dir.getFileHandle(name) : await dir.getDirectoryHandle(name); return true; }
+  catch (e) { if (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') return false; throw e; }
+}
+async function moveFile(fh, fromDir, toDir, newName) {
+  if (typeof fh.move === 'function') {
+    try { await fh.move(toDir, newName); return; }
+    catch (e) { if (e.name !== 'NotSupportedError' && e.name !== 'TypeError') throw e; }
+  }
+  // 備用做法：複製一份再刪掉原檔
+  const file = await fh.getFile();
+  const out = await toDir.getFileHandle(newName, { create: true });
+  try {
+    const w = await out.createWritable();
+    await file.stream().pipeTo(w);
+    await fromDir.removeEntry(fh.name);
+  } catch (e) {
+    try { await toDir.removeEntry(newName); } catch (_) {}
+    throw e;
+  }
+}
+async function ensurePermission(handle) {
+  if (!handle.queryPermission) return true;
+  const opts = { mode: 'readwrite' };
+  if (await handle.queryPermission(opts) === 'granted') return true;
+  return (await handle.requestPermission(opts)) === 'granted';
+}
+async function quickHash(file) {
+  const CH = 2 * 1024 * 1024;
+  let buf;
+  if (file.size <= CH * 2) buf = await file.arrayBuffer();
+  else {
+    const a = new Uint8Array(await file.slice(0, CH).arrayBuffer());
+    const b = new Uint8Array(await file.slice(file.size - CH).arrayBuffer());
+    buf = new Uint8Array(a.length + b.length); buf.set(a); buf.set(b, a.length);
+  }
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  return file.size + ':' + Array.from(h.slice(0, 16), x => x.toString(16).padStart(2, '0')).join('');
+}
+function friendlyError(e) {
+  const n = e && e.name;
+  if (n === 'NoModificationAllowedError' || n === 'InvalidStateError') return '檔案正在被其他程式使用（例如剪輯軟體或播放器），請先關掉再試';
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '沒有修改權限';
+  if (n === 'NotFoundError') return '找不到檔案（可能已被移動或刪除）';
+  if (n === 'QuotaExceededError') return '硬碟空間不足';
+  return (e && e.message) || String(e);
+}
+
+/* ========== 狀態 ========== */
+const S = {
+  root: null,
+  items: [],          // { id, handle, name, ext, size, lastModified, cat, checked, dup, target }
+  existing: {},       // 「已整理」各子資料夾裡已有的檔名（小寫）
+  skipped: 0,
+  filter: null,
+  dupGroups: [],
+  busy: false,
+};
+
+/* ========== 步驟 1：選資料夾 ========== */
+async function pickFolder(startIn) {
+  if (S.busy) return;
+  const opts = { mode: 'readwrite' };
+  if (startIn) opts.startIn = startIn; else opts.id = 'sucai-other';
+  let dir;
+  try { dir = await window.showDirectoryPicker(opts); }
+  catch (e) {
+    if (e.name === 'AbortError') return;
+    await ask('沒辦法打開這個資料夾', esc(friendlyError(e)) + '<br><br>有些系統資料夾瀏覽器不允許存取，可以改選裡面的子資料夾。', '知道了', '');
+    return;
+  }
+  if (!(await ensurePermission(dir))) {
+    await ask('需要修改權限', '素材整理器需要「編輯檔案」的權限才能幫您移動檔案。請再選一次資料夾，並在詢問時按「允許」。', '知道了', '');
+    return;
+  }
+  S.root = dir;
+  await scan();
+}
+
+async function scan() {
+  const dir = S.root;
+  S.busy = true;
+  $('currentFolder').classList.add('show');
+  $('currentFolderName').textContent = dir.name;
+  show('stepScanning'); hide('stepPreview'); hide('stepRun'); $('actionBar').classList.remove('show');
+  $('scanBar').style.width = '5%'; $('scanStatus').textContent = '正在讀取檔案清單…';
+
+  try {
+    const items = []; let skipped = 0, id = 0;
+    for await (const h of dir.values()) {
+      if (h.kind !== 'file') continue;
+      const lower = h.name.toLowerCase();
+      const ext = lower.includes('.') ? lower.slice(lower.lastIndexOf('.') + 1) : '';
+      if (lower.startsWith('.') || lower.startsWith('~$') || SKIP_NAMES.has(lower) || PARTIAL_EXT.has(ext)) { skipped++; continue; }
+      const f = await h.getFile();
+      items.push({
+        id: id++, handle: h, name: h.name, ext: ext ? '.' + ext : '', size: f.size, lastModified: f.lastModified,
+        cat: classify(h.name), checked: !SHORTCUT_EXT.has(ext), dup: null, target: '',
+      });
+      if (id % 50 === 0) { $('scanStatus').textContent = `已找到 ${id} 個檔案…`; await tick(); }
+    }
+    items.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }));
+
+    // 讀取「已整理」裡已經有的檔案，避免撞名
+    const existing = {};
+    if (await exists(dir, OUT_DIR, 'dir')) {
+      const out = await dir.getDirectoryHandle(OUT_DIR);
+      for (const c of CATS) {
+        const f = CAT[c.key].folder;
+        if (await exists(out, f, 'dir')) {
+          const set = new Set();
+          for await (const h of (await out.getDirectoryHandle(f)).values()) set.add(h.name.toLowerCase());
+          existing[f] = set;
+        }
+      }
+    }
+
+    // 找重複：先比大小，大小一樣的再比內容
+    $('scanBar').style.width = '40%'; $('scanStatus').textContent = '正在比對有沒有重複的檔案…';
+    const bySize = new Map();
+    for (const it of items) if (it.size > 0) { if (!bySize.has(it.size)) bySize.set(it.size, []); bySize.get(it.size).push(it); }
+    const cands = [...bySize.values()].filter(g => g.length > 1).flat();
+    const byHash = new Map();
+    for (let i = 0; i < cands.length; i++) {
+      const it = cands[i];
+      $('scanStatus').textContent = `正在比對重複檔案（${i + 1}/${cands.length}）：${it.name}`;
+      $('scanBar').style.width = (40 + 55 * (i + 1) / cands.length) + '%';
+      try {
+        const key = await quickHash(await it.handle.getFile());
+        if (!byHash.has(key)) byHash.set(key, []);
+        byHash.get(key).push(it);
+      } catch (_) {}
+    }
+    const groups = [...byHash.values()].filter(g => g.length > 1);
+    groups.forEach((g, gi) => {
+      g.sort((a, b) => a.lastModified - b.lastModified || a.name.length - b.name.length);
+      g.forEach((it, k) => { it.dup = { group: gi, first: k === 0, of: g[0].name }; });
+    });
+
+    S.items = items; S.existing = existing; S.skipped = skipped; S.dupGroups = groups; S.filter = null;
+    $('scanBar').style.width = '100%';
+    hide('stepScanning');
+    renderPreview();
+  } catch (e) {
+    hide('stepScanning');
+    await ask('掃描失敗', esc(friendlyError(e)), '知道了', '');
+  } finally {
+    S.busy = false;
+  }
+}
+
+/* ========== 步驟 2：計算目標位置與新檔名 ========== */
+function computeTargets() {
+  const rename = $('renameOn').checked;
+  const proj = cleanProject($('projectName').value);
+  for (const c of CATS) {
+    const folder = CAT[c.key].folder;
+    const used = new Set(S.existing[folder] || []);
+    const list = S.items.filter(it => it.cat === c.key && it.checked);
+    for (const it of S.items) if (it.cat === c.key && !it.checked) it.target = '';
+    if (rename) {
+      list.sort((a, b) => a.lastModified - b.lastModified || a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }));
+      // 同名不同副檔名（例如 DJI_0001.MP4 和 DJI_0001.SRT）共用同一個編號，保持配對
+      const groups = new Map();
+      for (const it of list) {
+        const k = splitName(it.name)[0].toLowerCase();
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(it);
+      }
+      let n = 1;
+      for (const g of groups.values()) {
+        const date = ymd(g[0].lastModified);
+        const mk = (it, num) => `${date}_${proj ? proj + '_' : ''}${c.name}_${pad(num, 3)}${it.ext}`;
+        while (g.some(it => used.has(mk(it, n).toLowerCase()))) n++;
+        for (const it of g) { it.target = mk(it, n); used.add(it.target.toLowerCase()); }
+        n++;
+      }
+    } else {
+      for (const it of list) {
+        let name = it.name;
+        if (used.has(name.toLowerCase())) {
+          const [stem, ext] = splitName(it.name); let k = 2;
+          do { name = `${stem} (${k++})${ext}`; } while (used.has(name.toLowerCase()));
+        }
+        used.add(name.toLowerCase()); it.target = name;
+      }
+    }
+  }
+}
+
+function renderPreview() {
+  show('stepPreview');
+  computeTargets();
+  renderCats();
+  renderDup();
+  renderRows();
+  renderExample();
+  updateSummary();
+  const sk = [];
+  if (S.skipped) sk.push(`略過 ${S.skipped} 個系統檔或下載到一半的檔案`);
+  sk.push('子資料夾不會被移動');
+  $('skippedNote').textContent = 'ℹ️ ' + sk.join('；') + '。';
+  if (!S.items.length) {
+    $('fileRows').innerHTML = `<tr><td colspan="6"><div class="empty-state">這個資料夾最外層沒有需要整理的檔案 🎉</div></td></tr>`;
+  }
+}
+
+function renderCats() {
+  $('cats').innerHTML = CATS.map(c => {
+    const all = S.items.filter(it => it.cat === c.key);
+    const sel = all.filter(it => it.checked).length;
+    const cls = ['cat', S.filter === c.key ? 'active' : '', all.length ? '' : 'empty'].join(' ');
+    return `<button class="${cls}" data-cat="${c.key}">
+      <div class="top"><span>${c.icon}</span><span>${c.name}</span><span class="count">${sel}</span></div>
+      <div class="dest">${all.length !== sel ? `共 ${all.length} 個，已勾選 ${sel} 個<br>` : ''}→ ${esc(OUT_DIR)}/${esc(CAT[c.key].folder)}</div>
+    </button>`;
+  }).join('');
+}
+
+function renderDup() {
+  const g = S.dupGroups;
+  if (!g.length) { hide('dupCard'); return; }
+  show('dupCard');
+  const extra = g.reduce((n, x) => n + x.length - 1, 0);
+  $('dupArea').innerHTML = `<div class="notice warn" style="margin:0">
+    <h3>⚠️ 發現 ${g.length} 組可能重複的檔案（多出 ${extra} 個）</h3>
+    <div>內容看起來一樣，但素材整理器<b>不會刪除</b>任何檔案。您可以把多餘的取消勾選，讓它們留在原處，之後再自己決定要不要刪。</div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">查看是哪些檔案</summary>
+      ${g.map((grp, i) => `<div class="dup-group"><b>第 ${i + 1} 組</b>（${fmtSize(grp[0].size)}）${grp.map(it => `<div>${it.dup.first ? '📄' : '🔁'} ${esc(it.name)}</div>`).join('')}</div>`).join('')}
+    </details>
+    <div style="margin-top:12px"><button class="btn warn small" id="uncheckDupBtn">把多出來的重複檔取消勾選</button></div>
+  </div>`;
+  $('uncheckDupBtn').onclick = () => {
+    for (const it of S.items) if (it.dup && !it.dup.first) it.checked = false;
+    refresh();
+  };
+}
+
+function renderRows() {
+  const rows = S.items.filter(it => !S.filter || it.cat === S.filter);
+  $('filterLabel').textContent = S.filter ? `${CAT[S.filter].icon} 只顯示「${CAT[S.filter].name}」（${rows.length} 個）` : `全部檔案（${rows.length} 個）`;
+  $('showAllBtn').classList.toggle('hidden', !S.filter);
+  if (!S.items.length) return;
+  if (!rows.length) { $('fileRows').innerHTML = `<tr><td colspan="6"><div class="empty-state">這個分類沒有檔案</div></td></tr>`; return; }
+  const opts = CATS.map(c => `<option value="${c.key}">${c.icon} ${c.name}</option>`).join('');
+  $('fileRows').innerHTML = rows.map(it => `<tr data-id="${it.id}" class="${it.checked ? '' : 'unchecked'}">
+    <td class="cb"><input type="checkbox" ${it.checked ? 'checked' : ''} aria-label="選取 ${esc(it.name)}"></td>
+    <td class="name">${esc(it.name)}${it.dup && !it.dup.first ? `<span class="badge dup" title="和「${esc(it.dup.of)}」內容相同">可能重複</span>` : ''}</td>
+    <td class="size">${fmtSize(it.size)}</td>
+    <td class="date">${showDate(it.lastModified)}</td>
+    <td><select aria-label="分類">${opts.replace(`value="${it.cat}"`, `value="${it.cat}" selected`)}</select></td>
+    <td class="newname">${it.checked ? `${esc(CAT[it.cat].folder)}/<b>${esc(it.target)}</b>` : '（不移動）'}</td>
+  </tr>`).join('');
+}
+
+function renderExample() {
+  const on = $('renameOn').checked;
+  $('renameBox').classList.toggle('off', !on);
+  $('projectName').disabled = !on;
+  const proj = cleanProject($('projectName').value);
+  $('renameExample').textContent = `${ymd(Date.now())}_${proj ? proj + '_' : ''}錄屏_001.mp4`;
+}
+
+function updateSummary() {
+  const n = S.items.filter(it => it.checked).length;
+  $('selCount').textContent = n;
+  $('destName').textContent = (S.root ? S.root.name + '/' : '') + OUT_DIR;
+  $('goBtn').disabled = n === 0;
+  $('actionBar').classList.toggle('show', S.items.length > 0);
+}
+
+function refresh() {
+  computeTargets(); renderCats(); renderRows(); updateSummary();
+}
+
+/* ========== 執行整理 ========== */
+async function runOrganize() {
+  if (S.busy) return;
+  const todo = S.items.filter(it => it.checked);
+  if (!todo.length) return;
+  const counts = CATS.map(c => [c, todo.filter(it => it.cat === c.key).length]).filter(x => x[1]);
+  const ok = await ask('確定要開始整理嗎？',
+    `將把 <b>${todo.length}</b> 個檔案移到「${esc(S.root.name)}/${OUT_DIR}」：<br>` +
+    counts.map(([c, n]) => `　${c.icon} ${CAT[c.key].folder}：${n} 個`).join('<br>') +
+    `<br><br>${$('renameOn').checked ? '檔名會改成新格式。' : '檔名維持原樣。'}整理完如果不滿意，可以按「復原」放回原位。`,
+    '開始整理');
+  if (!ok) return;
+  if (!(await ensurePermission(S.root))) { await ask('需要修改權限', '請允許素材整理器編輯這個資料夾裡的檔案。', '知道了', ''); return; }
+
+  S.busy = true;
+  hide('stepPreview'); $('actionBar').classList.remove('show'); show('stepRun');
+  $('runTitle').textContent = '🚚 正在整理…'; $('runResult').innerHTML = ''; $('runBar').style.width = '0';
+
+  const root = S.root;
+  const createdDirs = [];
+  const moves = [];
+  const errors = [];
+  let outCreated = false;
+  try {
+    outCreated = !(await exists(root, OUT_DIR, 'dir'));
+    const out = await root.getDirectoryHandle(OUT_DIR, { create: true });
+    const subDirs = {};
+    for (const [c] of counts) {
+      const f = CAT[c.key].folder;
+      if (!(await exists(out, f, 'dir'))) createdDirs.push(f);
+      subDirs[f] = await out.getDirectoryHandle(f, { create: true });
+    }
+
+    for (let i = 0; i < todo.length; i++) {
+      const it = todo[i];
+      const f = CAT[it.cat].folder;
+      $('runStatus').textContent = `（${i + 1}/${todo.length}）${it.name}`;
+      $('runBar').style.width = ((i + 1) / todo.length * 100) + '%';
+      try {
+        let name = it.target;
+        if (await exists(subDirs[f], name)) {           // 保險：避免覆蓋已存在的檔案
+          const [stem, ext] = splitName(name); let k = 2;
+          do { name = `${stem} (${k++})${ext}`; } while (await exists(subDirs[f], name));
+        }
+        await moveFile(it.handle, root, subDirs[f], name);
+        moves.push({ orig: it.name, folder: f, name });
+      } catch (e) {
+        errors.push({ name: it.name, msg: friendlyError(e) });
+      }
+      if (i % 5 === 0) await tick();
+    }
+
+    // 留一份文字紀錄在「已整理」資料夾裡
+    let logName = '';
+    if (moves.length) {
+      logName = `整理紀錄_${nowStamp()}.txt`;
+      const lines = [`素材整理器 整理紀錄`, `時間：${new Date().toLocaleString('zh-TW')}`, `資料夾：${root.name}`, `共移動 ${moves.length} 個檔案`, '',
+        '原檔名  →  整理後位置', ...moves.map(m => `${m.orig}  →  ${m.folder}/${m.name}`)];
+      try {
+        const lf = await out.getFileHandle(logName, { create: true });
+        const w = await lf.createWritable(); await w.write('﻿' + lines.join('\r\n')); await w.close();
+      } catch (_) { logName = ''; }
+      await kv('set', 'lastRun', { root, rootName: root.name, time: Date.now(), moves, createdDirs, outCreated, logName });
+    }
+
+    $('runBar').style.width = '100%';
+    $('runTitle').textContent = errors.length ? '⚠️ 整理完成，但有部分檔案沒有移動' : '🎉 整理完成！';
+    $('runStatus').textContent = '';
+    $('runResult').innerHTML = `
+      <div class="notice ok"><h3>✅ 成功移動 ${moves.length} 個檔案</h3>
+      到「${esc(root.name)}/${OUT_DIR}」資料夾裡。${logName ? `<br>裡面也有一份「${esc(logName)}」記錄每個檔案原本的名字。` : ''}</div>
+      ${errors.length ? `<div class="notice danger"><h3>❌ ${errors.length} 個檔案沒有移動（還留在原處）</h3>
+        ${errors.map(e => `<div>・${esc(e.name)}：${esc(e.msg)}</div>`).join('')}</div>` : ''}
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">
+        ${moves.length ? '<button class="btn warn" id="undoNowBtn">↩ 復原這次整理</button>' : ''}
+        <button class="btn secondary" id="againBtn">🔄 重新掃描這個資料夾</button>
+      </div>`;
+    if (moves.length) $('undoNowBtn').onclick = undoLast;
+    $('againBtn').onclick = () => scan();
+  } catch (e) {
+    $('runTitle').textContent = '❌ 整理失敗';
+    $('runResult').innerHTML = `<div class="notice danger">${esc(friendlyError(e))}</div>
+      ${moves.length ? `<p>已經移動了 ${moves.length} 個檔案，可以按右上角「復原上次整理」放回去。</p>` : ''}`;
+    if (moves.length) await kv('set', 'lastRun', { root, rootName: root.name, time: Date.now(), moves, createdDirs, outCreated, logName: '' });
+  } finally {
+    S.busy = false;
+    await refreshUndoBtn();
+  }
+}
+
+/* ========== 復原 ========== */
+async function undoLast() {
+  if (S.busy) return;
+  const rec = await kv('get', 'lastRun');
+  if (!rec) { await ask('沒有可以復原的紀錄', '目前沒有上次整理的紀錄。', '知道了', ''); refreshUndoBtn(); return; }
+  const ok = await ask('要復原上次的整理嗎？',
+    `${new Date(rec.time).toLocaleString('zh-TW')} 整理了「${esc(rec.rootName)}」裡的 <b>${rec.moves.length}</b> 個檔案。<br><br>復原會把它們放回原本的位置、改回原本的檔名，並刪掉整理時建立的空資料夾。`,
+    '↩ 復原', '取消', 'warn');
+  if (!ok) return;
+  const root = rec.root;
+  try {
+    if (!(await ensurePermission(root))) { await ask('需要修改權限', '請允許素材整理器編輯這個資料夾，才能把檔案放回去。', '知道了', ''); return; }
+  } catch (e) { await ask('沒辦法復原', '找不到原本的資料夾，可能已經被移動、改名或刪除。<br>' + esc(friendlyError(e)), '知道了', ''); return; }
+
+  S.busy = true;
+  hide('stepPreview'); $('actionBar').classList.remove('show'); show('stepRun');
+  $('runTitle').textContent = '↩ 正在復原…'; $('runResult').innerHTML = ''; $('runBar').style.width = '0';
+  const errors = []; let done = 0;
+  try {
+    const out = await root.getDirectoryHandle(OUT_DIR);
+    const subCache = {};
+    const moves = rec.moves.slice().reverse();
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
+      $('runStatus').textContent = `（${i + 1}/${moves.length}）${m.orig}`;
+      $('runBar').style.width = ((i + 1) / moves.length * 100) + '%';
+      try {
+        const sub = subCache[m.folder] || (subCache[m.folder] = await out.getDirectoryHandle(m.folder));
+        const fh = await sub.getFileHandle(m.name);
+        let name = m.orig;
+        if (await exists(root, name)) {
+          const [stem, ext] = splitName(name); let k = 1;
+          do { name = `${stem} (復原${k > 1 ? k : ''})${ext}`; k++; } while (await exists(root, name));
+        }
+        await moveFile(fh, sub, root, name);
+        done++;
+      } catch (e) { errors.push({ name: `${m.folder}/${m.name}`, msg: friendlyError(e) }); }
+      if (i % 5 === 0) await tick();
+    }
+    if (rec.logName) { try { await out.removeEntry(rec.logName); } catch (_) {} }
+    for (const f of rec.createdDirs) { try { await out.removeEntry(f); } catch (_) {} }   // 只刪空的
+    if (rec.outCreated) { try { await root.removeEntry(OUT_DIR); } catch (_) {} }
+  } catch (e) {
+    errors.push({ name: OUT_DIR, msg: friendlyError(e) });
+  }
+  if (!errors.length || done) await kv('del', 'lastRun');
+
+  $('runBar').style.width = '100%';
+  $('runTitle').textContent = errors.length ? '⚠️ 復原完成，但有部分檔案沒有放回去' : '↩ 已復原';
+  $('runStatus').textContent = '';
+  $('runResult').innerHTML = `<div class="notice ok"><h3>✅ 已把 ${done} 個檔案放回「${esc(rec.rootName)}」</h3>檔名也改回原本的樣子了。</div>
+    ${errors.length ? `<div class="notice danger"><h3>❌ ${errors.length} 個檔案沒辦法放回去</h3>${errors.map(e => `<div>・${esc(e.name)}：${esc(e.msg)}</div>`).join('')}</div>` : ''}
+    <button class="btn secondary" id="againBtn">🔄 重新掃描「${esc(rec.rootName)}」</button>`;
+  $('againBtn').onclick = () => { S.root = root; scan(); };
+  $('currentFolder').classList.add('show'); $('currentFolderName').textContent = rec.rootName;
+  S.root = root;
+  S.busy = false;
+  await refreshUndoBtn();
+}
+
+async function refreshUndoBtn() {
+  let rec = null;
+  try { rec = await kv('get', 'lastRun'); } catch (_) {}
+  const b = $('undoBtn');
+  b.classList.toggle('hidden', !rec);
+  if (rec) b.title = `${new Date(rec.time).toLocaleString('zh-TW')}　${rec.rootName}　${rec.moves.length} 個檔案`;
+}
+
+/* ========== 畫面切換與事件 ========== */
+function show(id) { $(id).classList.remove('hidden'); }
+function hide(id) { $(id).classList.add('hidden'); }
+
+function init() {
+  if (!('showDirectoryPicker' in window)) {
+    show('unsupported'); hide('stepPick'); return;
+  }
+  document.querySelectorAll('.folder-btn').forEach(b => b.addEventListener('click', () => pickFolder(b.dataset.start)));
+  $('rescanBtn').onclick = () => S.root && scan();
+  $('goBtn').onclick = runOrganize;
+  $('undoBtn').onclick = undoLast;
+  $('showAllBtn').onclick = () => { S.filter = null; renderCats(); renderRows(); };
+  $('checkAllBtn').onclick = () => { S.items.forEach(it => { if (!S.filter || it.cat === S.filter) it.checked = true; }); refresh(); };
+  $('uncheckAllBtn').onclick = () => { S.items.forEach(it => { if (!S.filter || it.cat === S.filter) it.checked = false; }); refresh(); };
+
+  $('cats').addEventListener('click', e => {
+    const b = e.target.closest('.cat'); if (!b) return;
+    S.filter = S.filter === b.dataset.cat ? null : b.dataset.cat;
+    renderCats(); renderRows();
+  });
+  $('fileRows').addEventListener('change', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    const it = S.items[S.items.findIndex(x => x.id === +tr.dataset.id)];
+    if (e.target.type === 'checkbox') it.checked = e.target.checked;
+    else if (e.target.tagName === 'SELECT') it.cat = e.target.value;
+    refresh();
+  });
+
+  try { $('renameOn').checked = localStorage.getItem('renameOn') === '1'; $('projectName').value = localStorage.getItem('projectName') || ''; } catch (_) {}
+  $('renameOn').addEventListener('change', () => {
+    try { localStorage.setItem('renameOn', $('renameOn').checked ? '1' : '0'); } catch (_) {}
+    renderExample(); if (S.items.length) refresh();
+    if ($('renameOn').checked) $('projectName').focus();
+  });
+  $('projectName').addEventListener('input', () => {
+    try { localStorage.setItem('projectName', $('projectName').value); } catch (_) {}
+    renderExample(); if (S.items.length) refresh();
+  });
+  renderExample();
+  refreshUndoBtn();
+
+  // 安裝成應用程式
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; show('installBtn'); });
+  window.addEventListener('appinstalled', () => hide('installBtn'));
+  $('installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; hide('installBtn'); };
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+init();
+</script>
+</body>
+</html>
